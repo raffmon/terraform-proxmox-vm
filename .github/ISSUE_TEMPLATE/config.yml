@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/raffmon/terraform-proxmox-vm/security/advisories/new
+    about: Report it privately, not in an issue.
+  - name: Problem in the bpg/proxmox provider
+    url: https://github.com/bpg/terraform-provider-proxmox/issues
+    about: Report it there if it also happens without this module.

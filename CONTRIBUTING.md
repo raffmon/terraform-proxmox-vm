@@ -1,5 +1,7 @@
 # Contributing
 
+This project follows a [code of conduct](CODE_OF_CONDUCT.md).
+
 Report security problems as described in the [security policy](SECURITY.md), not in an issue.
 
 ## Development

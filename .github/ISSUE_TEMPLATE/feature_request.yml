@@ -1,0 +1,17 @@
+name: Feature request
+description: Something the module should support
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you need to do
+      description: The use case, and why the current variables do not cover it.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed configuration
+      description: How the module call could look.
+      render: terraform
