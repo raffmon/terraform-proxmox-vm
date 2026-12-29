@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: latest
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: v0.66.0
+      - run: tofu fmt -check -recursive -diff
+      - run: tflint --recursive --config "$PWD/.tflint.hcl"
+      - name: Check that the README reference is up to date
+        run: docker run --rm -v "$PWD:/module" quay.io/terraform-docs/terraform-docs:0.25.1 --output-check /module
+      - run: shellcheck .github/scripts/*.sh
+      - run: sh .github/scripts/next-version.test.sh
+
+  test:
+    name: ${{ matrix.engine }} ${{ matrix.version }}, ${{ matrix.provider }} provider
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [terraform, tofu]
+        version: [1.11.0, latest]
+        provider: [minimum, latest]
+    env:
+      ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        if: matrix.engine == 'terraform'
+        with:
+          terraform_version: ${{ matrix.version }}
+          terraform_wrapper: false
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        if: matrix.engine == 'tofu'
+        with:
+          tofu_version: ${{ matrix.version }}
+          tofu_wrapper: false
+      - name: Pin the provider to the minimum supported version
+        if: matrix.provider == 'minimum'
+        run: |
+          sed -i -E 's/version = ">= ([0-9.]+), <.*"/version = "\1"/' versions.tf
+          grep -E 'version = "[0-9.]+"$' versions.tf
+      - run: $ENGINE init
+      - run: $ENGINE validate
+      - run: $ENGINE test
+      - name: Validate the examples
+        run: |
+          for example in examples/*/; do
+            $ENGINE -chdir="$example" init
+            $ENGINE -chdir="$example" validate
+          done
+
+  release:
+    needs: [lint, test]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    concurrency: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Tag and publish when the commits call for a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
+          range=${current:+$current..}HEAD
+          next=$(git log --no-merges --format=%s "$range" | sh .github/scripts/next-version.sh "$current")
+          if [ -z "$next" ]; then
+            echo "No release needed since $current."
+            exit 0
+          fi
+          git log --no-merges --reverse --format='- %s (%h)' "$range" > notes.md
+          gh release create "$next" --target "$GITHUB_SHA" --title "$next" --notes-file notes.md
