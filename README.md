@@ -98,18 +98,9 @@ Releases follow [semantic versioning](https://semver.org). While the major versi
 | <a name="output_vm_id"></a> [vm\_id](#output\_vm\_id) | VM ID in Proxmox VE. |
 <!-- END_TF_DOCS -->
 
-## Development
+## Contributing
 
-```sh
-tofu init && tofu test   # or: terraform init && terraform test
-tofu fmt -recursive
-tflint --recursive
-terraform-docs .         # updates the reference above
-```
-
-Tests use a mocked provider, so they need no Proxmox VE server.
-
-Commits follow [Conventional Commits](https://www.conventionalcommits.org) with a scope. Once CI passes on `main`, `fix` releases a patch and `feat` a minor version; `!`, as in `feat(disks)!: ...`, marks a breaking change.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities through the [security policy](SECURITY.md).
 
 ## License
 
