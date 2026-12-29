@@ -1,0 +1,47 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Remove API tokens, addresses and state contents before you submit.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened
+      description: Include what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: configuration
+    attributes:
+      label: Configuration
+      description: The smallest module call that reproduces the problem.
+      render: terraform
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Plan or error output
+      render: text
+  - type: input
+    id: module
+    attributes:
+      label: Module version
+      placeholder: v0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: engine
+    attributes:
+      label: Terraform or OpenTofu and provider versions
+      description: Output of `terraform version` or `tofu version`, run in the project directory.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: proxmox
+    attributes:
+      label: Proxmox VE version
+      description: Output of `pveversion`.
